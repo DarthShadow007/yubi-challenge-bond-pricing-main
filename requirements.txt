@@ -1,0 +1,11 @@
+# Pinned (exact) versions. Generated from a clean venv on Python 3.12.
+numpy==2.5.5
+pytest==9.2.0
+hypothesis==6.170.28
+# transitive (pinned too, for full reproducibility)
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+sortedcontainers==2.4.0
+colorama==0.4.6; sys_platform == "win32"
