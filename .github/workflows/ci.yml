@@ -1,0 +1,27 @@
+# Proves the Yubi "one command, clean build, under 3 minutes" mandate on every push,
+# on a clean Linux machine, without needing Docker installed locally.
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image from scratch (no cache)
+        run: docker build --no-cache -t bondengine .
+
+      - name: One-command run must finish in under 3 minutes
+        run: |
+          start=$(date +%s)
+          docker run --rm bondengine
+          elapsed=$(( $(date +%s) - start ))
+          echo "docker run took ${elapsed}s"
+          test "$elapsed" -lt 180
+
+      - name: Test suite inside the container
+        run: docker run --rm bondengine python -m pytest

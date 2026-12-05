@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bondengine - bond pricing dashboard</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --text: #141a24; --muted: #5a6677; --line: #dfe4ec;
+    --accent: #1f5eff; --accent2: #7a3cff; --accent-text: #ffffff; --good: #0a7d4b; --bad: #c62828;
+    --warn-bg: #fdecea; --soft: #eef3ff; --hero1: #e8efff; --hero2: #f1e9ff; --shadow: 0 1px 2px rgba(20,26,36,.06), 0 6px 20px rgba(20,26,36,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1015; --card: #161b23; --text: #e9edf3; --muted: #9ba7b8; --line: #28303b;
+      --accent: #6aa3ff; --accent2: #b18cff; --accent-text: #08101f; --good: #4cc38a; --bad: #ff8a80;
+      --warn-bg: #3a1c1a; --soft: #1b2433; --hero1: #172033; --hero2: #241a3a; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .hero { background: linear-gradient(135deg, var(--hero1), var(--hero2)); border-bottom: 1px solid var(--line); padding: 28px 0 24px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--accent);
+           background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  h1 { margin: 12px 0 8px; font-size: 32px; line-height: 1.15; letter-spacing: -.02em; }
+  .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { margin: 0 0 16px; max-width: 760px; color: var(--muted); font-size: 16px; }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; }
+  .steps li { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line);
+              border-radius: 999px; padding: 6px 14px 6px 6px; font-weight: 600; font-size: 14px; }
+  .steps b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+             background: var(--accent); color: var(--accent-text); font-size: 13px; }
+  main.wrap { display: grid; gap: 16px; grid-template-columns: 350px 1fr; align-items: start; padding-top: 18px; padding-bottom: 40px; }
+  @media (max-width: 900px) { main.wrap { grid-template-columns: 1fr; } }
+  section, details.guide { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+  .side { position: sticky; top: 12px; }
+  @media (max-width: 900px) { .side { position: static; } }
+  h2 { margin: 0 0 4px; font-size: 17px; }
+  .sub { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
+  label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  input, select { width: 100%; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .check input { width: auto; }
+  .check label { margin: 0; font-weight: 400; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+  button { cursor: pointer; font: inherit; font-weight: 600; border-radius: 10px; }
+  button.primary { margin-top: 16px; width: 100%; padding: 11px; border: 0; color: var(--accent-text);
+                   background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  button.primary:disabled { opacity: .6; cursor: progress; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .chip { background: var(--soft); color: var(--accent); border: 1px solid var(--line); padding: 5px 10px; font-size: 13px; }
+  .chip:hover { border-color: var(--accent); }
+  .summary { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .card small { color: var(--muted); display: block; font-weight: 600; }
+  .card b { font-size: 21px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .card em { display: block; font-style: normal; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .card.key { border-color: var(--accent); background: var(--soft); }
+  .error { background: var(--warn-bg); color: var(--bad); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 600; }
+  .stack { display: grid; gap: 16px; min-width: 0; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  tr.last td { font-weight: 700; }
+  svg { width: 100%; height: auto; display: block; touch-action: none; }
+  .axis { stroke: var(--line); stroke-width: 1; } .tick { fill: var(--muted); font-size: 11px; }
+  .grid { stroke: var(--line); stroke-dasharray: 2 4; }
+  .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+  .tangent { fill: none; stroke: var(--accent2); stroke-width: 1.6; stroke-dasharray: 6 5; }
+  .par { stroke: var(--muted); stroke-dasharray: 3 4; stroke-width: 1; }
+  .dot { fill: var(--bad); } .hoverdot { fill: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+  .legend i.t { border-top: 2px dashed var(--accent2); } .legend i.d { border-top: 0; height: 9px; width: 9px; border-radius: 50%; background: var(--bad); }
+  .readout { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 4px; }
+  details.guide summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+  .guidegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+  .guidegrid div { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .guidegrid b { display: block; margin-bottom: 2px; }
+  .loading { color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 24px 32px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="badge">Yubi Engineering Campus Challenge - Problem 1: High-Precision Bond Pricing Engine</span>
+    <h1><span class="grad">Price any fixed-rate bond.</span> Exactly.</h1>
+    <p class="lead">Describe a bond, give a yield (or a price), and bondengine returns what it is worth, how much interest is owed, how sensitive it is to interest rates, and every payment still to come. Single bonds run on an exact decimal engine; the chart and portfolios run on a vectorised engine checked against it.</p>
+    <ol class="steps">
+      <li><b>1</b> Describe the bond</li>
+      <li><b>2</b> Give a yield or a price</li>
+      <li><b>3</b> Read the result</li>
+    </ol>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="side">
+    <h2>1. The bond</h2>
+    <p class="sub">Try an example, or type your own.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <div><label for="face">Face value</label><input id="face" value="100"></div>
+      <div><label for="coupon">Coupon (% a year)</label><input id="coupon" value="5"></div>
+    </div>
+    <label for="freq">Coupons per year</label>
+    <select id="freq">
+      <option value="2" selected>2 (semi-annual)</option><option value="1">1 (annual)</option>
+      <option value="4">4 (quarterly)</option><option value="12">12 (monthly)</option>
+      <option value="0">0 (zero-coupon)</option>
+    </select>
+    <div class="row">
+      <div><label for="issue">Issue date</label><input id="issue" type="date" value="2025-09-01"></div>
+      <div><label for="maturity">Maturity date</label><input id="maturity" type="date" value="2030-06-15"></div>
+    </div>
+    <label for="settle">Settlement date (when you buy)</label><input id="settle" type="date" value="2026-02-20">
+    <label for="dc">Day count</label>
+    <select id="dc">
+      <option>30/360 US</option><option>30E/360</option><option>ACT/360</option>
+      <option>ACT/365F</option><option>ACT/ACT ISDA</option>
+    </select>
+    <p class="hint">How days between dates are counted. It changes interest, so it changes price.</p>
+    <label for="bdc">Business-day rule</label>
+    <select id="bdc">
+      <option>Modified Following</option><option>Following</option>
+      <option>Preceding</option><option>Unadjusted</option>
+    </select>
+    <div class="check"><input id="eom" type="checkbox"><label for="eom">End-of-month coupon dates</label></div>
+    <h2 style="margin-top:18px">2. What you know</h2>
+    <div class="row">
+      <div><label for="mode">Known input</label>
+        <select id="mode"><option value="yield" selected>Yield (% a year)</option><option value="price">Clean price</option></select></div>
+      <div><label for="val">Value</label><input id="val" value="4.5"></div>
+    </div>
+    <button class="primary" id="go">Price it</button>
+  </section>
+
+  <div class="stack">
+    <details class="guide" id="intro" open>
+      <summary>New to bonds? 60-second guide</summary>
+      <div class="guidegrid">
+        <div><b>A bond is a loan</b>You pay a price today. In return you get coupon payments, then the face value (usually 100) back at maturity.</div>
+        <div><b>Price and yield move opposite ways</b>If market rates rise, the bond's price falls. Change the yield on the left and watch the chart.</div>
+        <div><b>Clean vs dirty price</b>Clean is the quoted price. Dirty is what you really pay: clean plus the interest the seller has already earned (accrued).</div>
+        <div><b>Duration, convexity, DV01</b>Three ways to measure how much the price moves when rates move. The dashed line on the chart shows why convexity matters.</div>
+      </div>
+    </details>
+
+    <section>
+      <h2>3. Result (per 100 of face value)</h2>
+      <div id="err" class="error" hidden></div>
+      <p class="summary" id="summary" hidden></p>
+      <div class="cards" id="cards"><span class="loading">Pricing...</span></div>
+    </section>
+
+    <section>
+      <h2>Price vs yield</h2>
+      <p class="sub">Every point is this bond's price at a different yield. Hover the curve to read it.</p>
+      <div id="chart"><span class="loading">Drawing...</span></div>
+      <div class="readout" id="readout"></div>
+    </section>
+
+    <section>
+      <h2>Every payment still to come</h2>
+      <p class="sub">Dates are shown before business-day adjustment, except "Pay date", which is when the money actually moves. A shorter first coupon (stub) happens when the bond is issued mid-period.</p>
+      <div class="tablewrap" id="flows"><span class="loading">Loading...</span></div>
+    </section>
+
+    <section>
+      <h2>How price-sensitive are buyers? (elasticity demo)</h2>
+      <p class="sub">Uses simulated investor orders, not real market data. A log-log regression estimates how demand reacts to price, a seeded bootstrap gives the uncertainty, and the result sets a profit-maximising quote over the engine's fair price.</p>
+      <div class="cards" id="elascards"><span class="loading">Running demo...</span></div>
+      <p class="summary" id="elassum" hidden style="margin-top:12px"></p>
+      <button class="primary" id="elasgo" style="margin-top:12px">Run the demo again</button>
+    </section>
+  </div>
+</main>
+<footer>Exact Decimal engine for single bonds - vectorised NumPy engine for charts and portfolios - <a href="/docs">API documentation</a></footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const short = (s, n = 6) => Number(s).toFixed(n); // round for display; the API sends the exact decimal string
+
+// "4.5" (percent) -> "0.045" by moving the decimal point as TEXT, so no binary float noise.
+function frac(pct) {
+  const s = String(pct).trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) throw new Error("Enter a plain non-negative number, e.g. 4.5");
+  const [i, f = ""] = s.split(".");
+  const i2 = i.padStart(2, "0");
+  return (i2.slice(0, -2) || "0") + "." + i2.slice(-2) + f;
+}
+
+function fmtErr(j) {
+  if (typeof j.detail === "string") return j.detail;
+  if (Array.isArray(j.detail))
+    return j.detail.map((d) => (d.loc || []).slice(1).join(".") + ": " + d.msg).join("; ");
+  return "Request failed";
+}
+
+async function call(url, body) {
+  const opt = body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(url, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(fmtErr(j));
+  return j;
+}
+
+function bondBody() {
+  const freq = Number($("freq").value);
+  return {
+    face: $("face").value.trim(),
+    coupon_rate: freq === 0 ? "0" : frac($("coupon").value),
+    frequency: freq,
+    issue_date: $("issue").value,
+    maturity_date: $("maturity").value,
+    day_count: $("dc").value,
+    bdc: $("bdc").value,
+    end_of_month: $("eom").checked,
+  };
+}
+
+function showError(msg) { const e = $("err"); e.hidden = !msg; e.textContent = msg || ""; }
+
+function makeCard(title, value, note, key) {
+  const c = document.createElement("div"); c.className = "card" + (key ? " key" : "");
+  const s = document.createElement("small"); s.textContent = title;
+  const b = document.createElement("b"); b.textContent = value;
+  const e = document.createElement("em"); e.textContent = note;
+  c.append(s, b, e); return c;
+}
+
+function renderCards(r) {
+  const items = [
+    ["Clean price", short(r.clean_price), "The quoted price", true],
+    ["Dirty price", short(r.dirty_price), "What you actually pay", true],
+    ["Accrued interest", short(r.accrued_interest), "Interest owed to the seller so far"],
+    ["Yield", (parseFloat(r.yield) * 100).toFixed(6) + " %", "Yearly return if held to maturity"],
+    ["Modified duration", short(r.modified_duration, 4) + " yrs", "About this % price change per 1% yield move"],
+    ["Macaulay duration", short(r.macaulay_duration, 4) + " yrs", "Average time to get your money back"],
+    ["Convexity", short(r.convexity, 4), "How much the price curve bends"],
+    ["DV01", short(r.dv01), "Price change for a 0.01% yield move"],
+  ];
+  $("cards").replaceChildren(...items.map((x) => makeCard(...x)));
+}
+
+function renderSummary(r) {
+  const y = parseFloat(r.yield) * 100, clean = parseFloat(r.clean_price);
+  const coupon = Number($("freq").value) === 0 ? 0 : parseFloat($("coupon").value);
+  let rel = "at par";
+  if (Math.abs(clean - 100) > 0.0005) rel = clean > 100 ? "a premium to par" : "a discount to par";
+  const why = coupon === 0 ? "a zero-coupon bond pays everything at maturity, so it sells below par"
+    : coupon > y ? "its coupon (" + coupon + "%) is above the yield buyers want"
+    : coupon < y ? "its coupon (" + coupon + "%) is below the yield buyers want" : "its coupon equals the yield";
+  const el = $("summary");
+  el.hidden = false;
+  el.textContent = "At a " + y.toFixed(2) + "% yield this bond is quoted at " + short(r.clean_price, 4) +
+    " per 100, which is " + rel + " because " + why + ". You would pay " + short(r.dirty_price, 4) +
+    " in total (the price plus " + short(r.accrued_interest, 4) + " of interest owed to the seller). " +
+    "If the yield rose by 0.01 percentage points, the price would fall by about " + short(r.dv01, 4) + ".";
+}
+
+function renderFlows(rows) {
+  const t = document.createElement("table");
+  const head = t.createTHead().insertRow();
+  for (const h of ["Accrual start", "Accrual end", "Pay date", "Coupon", "Principal", "Stub"]) {
+    const th = document.createElement("th"); th.textContent = h; head.append(th);
+  }
+  const body = t.createTBody();
+  rows.forEach((r, i) => {
+    const tr = body.insertRow();
+    if (i === rows.length - 1) tr.className = "last";
+    for (const v of [r.accrual_start, r.accrual_end, r.payment_date, short(r.coupon, 4), short(r.principal, 2), r.is_stub ? "yes" : ""])
+      tr.insertCell().textContent = v;
+  });
+  $("flows").replaceChildren(t);
+}
+
+function renderChart(ys, prices, y0, p0, slope) {
+  const W = 680, H = 300, L = 58, R = 16, T = 14, B = 44;
+  const xmin = ys[0], xmax = ys[ys.length - 1];
+  const pmin = Math.min(...prices), pmax = Math.max(...prices);
+  const x = (v) => L + ((v - xmin) / (xmax - xmin)) * (W - L - R);
+  const y = (v) => T + (1 - (v - pmin) / (pmax - pmin || 1)) * (H - T - B);
+  const pts = ys.map((v, i) => x(v).toFixed(1) + "," + y(prices[i]).toFixed(1)).join(" ");
+  let ticks = "";
+  for (let i = 0; i <= 4; i++) {
+    const xv = xmin + ((xmax - xmin) * i) / 4, pv = pmin + ((pmax - pmin) * i) / 4;
+    ticks += `<line class="grid" x1="${L}" y1="${y(pv)}" x2="${W - R}" y2="${y(pv)}"/>`;
+    ticks += `<text class="tick" x="${x(xv)}" y="${H - 24}" text-anchor="middle">${(xv * 100).toFixed(1)}%</text>`;
+    ticks += `<text class="tick" x="${L - 8}" y="${y(pv) + 4}" text-anchor="end">${pv.toFixed(1)}</text>`;
+  }
+  const par = 100 >= pmin && 100 <= pmax
+    ? `<line class="par" x1="${L}" y1="${y(100)}" x2="${W - R}" y2="${y(100)}"/><text class="tick" x="${W - R}" y="${y(100) - 4}" text-anchor="end">par (100)</text>` : "";
+  const tan = `<line class="tangent" clip-path="url(#plot)" x1="${x(xmin)}" y1="${y(p0 + slope * (xmin - y0))}" x2="${x(xmax)}" y2="${y(p0 + slope * (xmax - y0))}"/>`;
+  $("chart").innerHTML =
+    `<svg id="svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Clean price against yield">` +
+    `<defs><clipPath id="plot"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>` +
+    ticks + par +
+    `<line class="axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/><line class="axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>` +
+    tan + `<polyline class="line" points="${pts}"/>` +
+    `<circle class="hoverdot" id="hd" cx="-10" cy="-10" r="4.5"/><circle class="dot" cx="${x(y0)}" cy="${y(p0)}" r="6"/>` +
+    `<text class="tick" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Yield (a year)</text>` +
+    `<text class="tick" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Clean price</text></svg>` +
+    `<div class="legend"><span><i></i>Actual price</span><span><i class="t"></i>Straight-line estimate from duration (the gap is convexity)</span><span><i class="d"></i>Your bond</span></div>`;
+  const svg = $("svg");
+  svg.addEventListener("pointermove", (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const px = ((ev.clientX - rect.left) / rect.width) * W;
+    let best = 0;
+    ys.forEach((v, i) => { if (Math.abs(x(v) - px) < Math.abs(x(ys[best]) - px)) best = i; });
+    $("hd").setAttribute("cx", x(ys[best])); $("hd").setAttribute("cy", y(prices[best]));
+    $("readout").textContent = "At a yield of " + (ys[best] * 100).toFixed(2) + "% the clean price is " + prices[best].toFixed(4) + ".";
+  });
+  $("readout").textContent = "";
+}
+
+const PRESETS = {
+  "5% semi-annual": { coupon: "5", freq: "2", issue: "2025-09-01", maturity: "2030-06-15", settle: "2026-02-20", dc: "30/360 US", bdc: "Modified Following", eom: false, mode: "yield", val: "4.5" },
+  "Premium bond": { coupon: "8", freq: "2", issue: "2024-03-01", maturity: "2034-03-01", settle: "2026-03-01", dc: "30/360 US", bdc: "Following", eom: false, mode: "yield", val: "5" },
+  "Discount bond": { coupon: "2", freq: "1", issue: "2024-01-15", maturity: "2031-01-15", settle: "2026-05-20", dc: "ACT/ACT ISDA", bdc: "Modified Following", eom: false, mode: "yield", val: "6.5" },
+  "Zero-coupon": { coupon: "0", freq: "0", issue: "2025-01-01", maturity: "2030-01-01", settle: "2026-01-01", dc: "ACT/365F", bdc: "Unadjusted", eom: false, mode: "yield", val: "5" },
+  "Monthly, month-end": { coupon: "6", freq: "12", issue: "2025-01-31", maturity: "2028-01-31", settle: "2025-08-15", dc: "30E/360", bdc: "Modified Following", eom: true, mode: "yield", val: "5.5" },
+  "Find the yield from a price": { coupon: "5", freq: "2", issue: "2025-09-01", maturity: "2030-06-15", settle: "2026-02-20", dc: "30/360 US", bdc: "Modified Following", eom: false, mode: "price", val: "98.5" },
+};
+
+function applyPreset(p) {
+  $("coupon").value = p.coupon; $("freq").value = p.freq; $("issue").value = p.issue;
+  $("maturity").value = p.maturity; $("settle").value = p.settle; $("dc").value = p.dc;
+  $("bdc").value = p.bdc; $("eom").checked = p.eom; $("mode").value = p.mode; $("val").value = p.val;
+  $("coupon").disabled = p.freq === "0";
+  run();
+}
+
+async function run() {
+  showError("");
+  const btn = $("go"); btn.disabled = true; btn.textContent = "Pricing...";
+  try {
+    const bond = bondBody();
+    const settlement = $("settle").value;
+    const body = { bond, settlement };
+    if ($("mode").value === "yield") body.yield = frac($("val").value);
+    else body.price = $("val").value.trim();
+
+    const res = await call("/price", body);
+    renderCards(res); renderSummary(res);
+
+    const y0 = parseFloat(res.yield);
+    const lo = Math.max(y0 - 0.04, -0.5), hi = y0 + 0.04;
+    const ys = Array.from({ length: 41 }, (_, i) => lo + ((hi - lo) * i) / 40);
+    const [curve, flows] = await Promise.all([
+      call("/scenario", { bond, settlement, yields: ys }),
+      call("/cashflows", bond),
+    ]);
+    const slope = -parseFloat(res.modified_duration) * parseFloat(res.dirty_price);
+    renderChart(ys, curve.clean, y0, parseFloat(res.clean_price), slope);
+    renderFlows(flows.cashflows);
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Price it";
+  }
+}
+
+async function elasticity() {
+  const btn = $("elasgo"); btn.disabled = true; btn.textContent = "Running...";
+  try {
+    const r = await call("/demo/elasticity");
+    const q = r.quote;
+    const cards = [
+      makeCard("Price elasticity", r.elasticity.toFixed(1), "A 1% price rise cuts demand by about " + Math.abs(r.elasticity).toFixed(0) + "%", true),
+      makeCard("95% range", "[" + r.ci_low.toFixed(1) + ", " + r.ci_high.toFixed(1) + "]", "Uncertainty from a seeded bootstrap"),
+      makeCard("Fit quality (R squared)", r.r_squared.toFixed(3), "1.0 would be a perfect fit"),
+      makeCard("Verdict", r.classification, "Elastic means buyers react strongly to price"),
+    ];
+    if (q) {
+      cards.push(
+        makeCard("Fair clean price", short(q.fair_clean_price, 4), "From the zero-rate curve"),
+        makeCard("Best quote", short(q.price, 4), "Maximises expected profit", true),
+        makeCard("Markup", short(q.markup, 4), (100 * parseFloat(q.markup) / parseFloat(q.fair_clean_price)).toFixed(2) + "% over fair value"),
+        makeCard("Buyer's yield at that quote", (parseFloat(q.buyer_yield) * 100).toFixed(4) + " %", "Lower than fair: the buyer pays more")
+      );
+    }
+    $("elascards").replaceChildren(...cards);
+    const s = $("elassum"); s.hidden = false;
+    s.textContent = q
+      ? "Demand is so sensitive to price that the best markup over fair value is only " +
+        (100 * parseFloat(q.markup) / parseFloat(q.fair_clean_price)).toFixed(1) + "%. Charge more and too many buyers walk away; charge less and you leave money on the table. If demand were not elastic (elasticity above -1) there would be no finite best price, and the engine says so instead of inventing one."
+      : (r.quote_note || "");
+  } catch (e) {
+    $("elascards").textContent = "Error: " + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Run the demo again";
+  }
+}
+
+for (const name of Object.keys(PRESETS)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = name;
+  b.addEventListener("click", () => applyPreset(PRESETS[name]));
+  $("chips").append(b);
+}
+$("go").addEventListener("click", run);
+$("elasgo").addEventListener("click", elasticity);
+$("freq").addEventListener("change", () => { $("coupon").disabled = $("freq").value === "0"; });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") run(); });
+run();
+elasticity();
+</script>
+</body>
+</html>

@@ -9,3 +9,24 @@ pluggy==1.7.0
 Pygments==2.21.0
 sortedcontainers==2.4.0
 colorama==0.4.6; sys_platform == "win32"
+# APPEND these lines to the END of requirements.txt (do not replace the file:
+# yours already has the colorama line). All exact pins, from a clean Python 3.12 venv.
+# --- Phase 6: API + dashboard ---
+fastapi==0.165.1
+starlette==1.10.0
+uvicorn==0.55.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+annotated-types==0.8.0
+annotated-doc==0.0.7
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+anyio==4.16.0
+idna==3.21
+h11==0.16.0
+click==8.5.1
+opentelemetry-api==1.46.1
+# --- test client for the API tests ---
+httpx==0.29.0
+httpcore==1.0.9
+certifi==2026.11.20
