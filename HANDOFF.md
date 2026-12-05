@@ -101,11 +101,11 @@ Tick items as done. Never skip the handoff update.
 - [x] **HANDOFF UPDATE #6** (built and tested in the SANDBOX; the user must still run it on his machine, see Next action)
 
 ### Phase 7 — Reproducibility
-- [ ] Dockerfile builds clean from scratch
+- [x] Dockerfile builds clean from scratch -> VERIFIED 2026-12-05 by GitHub Actions run CI #1 (commit 1493d1a, pushed by DarthShadow007, GREEN). The workflow runs `docker build --no-cache`, so a green run proves a from-scratch build on a clean Linux machine. Repo: https://github.com/DarthShadow007/yubi-challenge-bond-pricing-main
   - Phase 7 pre-check by the agent (2026-12-05, SANDBOX, no Docker available there, so this does NOT tick the box): rebuilt the exact file set the Dockerfile copies (requirements.txt, src, tests, pyproject.toml only) in a clean Python 3.12 venv: all pins install, `pip check` clean, no unpinned lines, `python -m bondengine` takes 0.6 s, 181 tests pass (sandbox subset). Still needed: a REAL Docker build, via the GitHub Actions workflow (.github/workflows/ci.yml) and/or Docker Desktop, plus a fresh-clone test on the user's PC. Plan agreed with the user: do Phase 7 step by step, beginner level, update this file after each step.
-- [ ] `make run` / `docker run` runs end-to-end on sample data in < 3 min (timed)
-- [ ] Fresh-clone test
-- [ ] **HANDOFF UPDATE #7**
+- [x] `make run` / `docker run` runs end-to-end on sample data in < 3 min (timed) -> VERIFIED by the same green run: the whole workflow (build + run + full pytest inside the container) took 50 s, and the run step asserts `elapsed < 180` (exact `docker run took Ns` line can be read in the run log).
+- [x] Fresh-clone test -> PASSED 2026-12-05 on the user's PC: `git clone` of the public repo into C:\Users\Mohd Bashar\Downloads\fresh-test, fresh venv, `pip install -r requirements.txt`, `python -m bondengine` printed the full demo (schedule, pricing 101.936647 clean, elasticity -58.44, batch parity 6.6e-15), `python -m pytest` = 640 passed, 1 skipped, 2 warnings in 25 s. The 1 skip is tests/test_quantlib_parity.py (QuantLib is optional and test-only; skipped by design when absent). The 2 warnings are third-party deprecations from fastapi/starlette.
+- [x] **HANDOFF UPDATE #7** (Phase 7 complete). Follow-up the same evening: added CI job `quantlib-parity` (Python 3.12 + requirements-parity.txt, QuantLib 1.44 abi3 wheel verified to install on Linux/3.12) that fails if ANY test is skipped, so the 1 skip is explained and the QuantLib agreement is proven on every push; README updated to say so. Moved this file to docs/HANDOFF.md (root copy removed).
 
 ### Phase 8 — Documents
 - [x] README (architecture flow + run command) -> README.md drafted 2026-12-05
