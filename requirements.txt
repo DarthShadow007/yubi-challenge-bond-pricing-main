@@ -9,9 +9,7 @@ pluggy==1.7.0
 Pygments==2.21.0
 sortedcontainers==2.4.0
 colorama==0.4.6; sys_platform == "win32"
-# APPEND these lines to the END of requirements.txt (do not replace the file:
-# yours already has the colorama line). All exact pins, from a clean Python 3.12 venv.
-# --- Phase 6: API + dashboard ---
+# --- API + dashboard (exact pins, from a clean Python 3.12 venv) ---
 fastapi==0.165.1
 starlette==1.10.0
 uvicorn==0.55.0

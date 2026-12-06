@@ -3,7 +3,7 @@
 **Candidate Name:** Mohd Bashar
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCG10082
 **GitHub Repository Link:** https://github.com/DarthShadow007/yubi-challenge-bond-pricing-main
-**Target Commit Hash:** b2eefdd (code frozen; later commits are documentation only)
+**Target Commit Hash:** b2eefdd (code frozen; later commits change only documentation and comments)
 
 ## 1. Problem Definition
 Price fixed-rate bonds deterministically and fast: term-sheet conventions (day counts, business-day rules, stub periods, end-of-month), cash-flow schedules, price/yield/risk, market data, and price elasticity of demand. "Deterministic" means identical input gives byte-identical output; "high-precision" means exact decimal arithmetic on the audited path. The brief does not define elasticity, so I interpret it as how investor demand reacts to price, and use it to set a quote.
@@ -11,13 +11,13 @@ Price fixed-rate bonds deterministically and fast: term-sheet conventions (day c
 ## 2. Solution Approach with use case
 1. Enter a bond (dashboard, API or code) and a yield or clean price.
 2. Get clean/dirty price, accrued interest, duration, convexity, DV01 and the cash-flow table.
-3. Price a portfolio in one batch call, or scan a yield ladder.
+3. Price a portfolio in one batch call.
 4. Fit demand elasticity and get a profit-maximising quote over fair value.
 
 Trade-offs: two engines, exact Decimal (audit reference) and float64 NumPy (speed), tied by parity tests. Regular coupons are face×rate/frequency; day counts drive stubs and accrued interest. Unadjusted dates drive price; business-day rules only move payment dates.
 
 ## 3. User Interface Design
-One self-contained dashboard: six examples, plain-English summary, price-yield chart with a duration tangent (the gap is convexity), cash-flow table, elasticity panel. FastAPI serves the same engines; bad input returns a 422 with the engine's message.
+One self-contained dashboard: six examples, price-yield chart with a duration tangent (the gap is convexity), cash-flow table, elasticity panel. FastAPI serves the same engines; bad input returns a clear 422.
 
 ## 4. System Architecture & Technical Approach
 Price P(y) = Σ CF_k·(1+y/m)^(−t_k), where t_k counts coupon periods from settlement. Accrued = current coupon × fraction elapsed; clean = dirty − accrued. Duration and convexity are closed-form derivatives of P; DV01 = ModDur·P·1bp. Price is strictly decreasing in yield, so the yield solver keeps a bracket: Newton steps with bisection fallback, guaranteed to converge.
@@ -29,7 +29,7 @@ Data structures: frozen dataclasses; Decimal in a private 40-digit context; a pa
 ## 5. Invariants, Concurrency & Edge Conditions
 Hypothesis properties: price↔yield round trip; price strictly decreasing in yield; par at 100 on coupon dates; pull-to-par; zero-coupon closed form; batch equals Decimal engine; batch independent of order and composition. Output is byte-identical across processes and unaffected by the caller's Decimal context. Compiled arrays are read-only and the engine is stateless, so concurrent requests need no locks.
 
-Edge cases: stubs, 31st/February clamping, holidays, yields from −m to 4000%, tiny/huge face, zero-coupon, invalid dates (clear errors, never NaN or hangs).
+Edge cases: stubs, 31st/February clamping, holidays, yields from −m to 4000%, tiny/huge face, zero-coupon, invalid dates (clear errors).
 
 Evidence: 832 tests (640 in a plain run, plus 192 QuantLib comparison cases for 30/360 US and 30E/360, run in CI); 370-point independent-oracle grid; deliberately injected bugs, each caught. GitHub Actions: from-scratch Docker build and all tests green.
 
@@ -37,7 +37,7 @@ Evidence: 832 tests (640 in a plain run, plus 192 QuantLib comparison cases for 
 Environment: Windows 11, AMD64 (16 logical cores), Python 3.14.3, NumPy 2.5.5, single thread. Data: 5,000 synthetic bonds (seed 2026; 1/2/4/12 coupons a year, 1–30 years, all day counts).
 - Decimal engine, one bond: p50/p95/p99 = 1.39/6.80/15.41 ms; 415 bonds/s.
 - Batch pricing of all 5,000: p50/p95/p99 = 24.1/27.8/29.0 ms; 207,093 bonds/s.
-- Schedule compile: 3,857 bonds/s; end-to-end: 3,786 bonds/s.
+- End-to-end, schedule compile included: 3,786 bonds/s.
 - Speedup: 499× price-only, 9.1× end-to-end.
 - Max relative price error vs Decimal: 1.6e-14.
 
@@ -49,7 +49,7 @@ float64 trades ~1e-14 accuracy for speed. Schedule generation, not maths, is the
 Known limits: no long first stubs; no arbitrage check on the zero curve; ACT/360 and ACT/365F accrued uses a day-count-fraction ratio, differing from QuantLib by about 0.5–1% of a coupon; elasticity data is synthetic.
 
 ## 8. AI Assistance Audit Log
-Tool: Claude (Anthropic), the main assistant for tests, benchmarks and code optimisation under my direction. I chose the problem, created the Workplan and deadlines for work, ran all tests, benchmarks and the QuantLib comparison on my machine, and requested the dashboard redesign.
+Tool: Claude (Anthropic) generated some of the implementation, and ran tests, benchmarks under my direction. I chose the problem, approved the Workplan and framed the deadlines for each phase completion of project, ran all tests, benchmarks and the QuantLib comparison on my machine, set up the GitHub repository and checked its CI runs, and requested the dashboard redesign.
 
 Flawed AI output I caught or confirmed:
 1. AI-written tests compared values at 1e-30 while their own arithmetic used Python's default 28-digit Decimal context, so they failed falsely (four times). Fix: compare in a wider context.

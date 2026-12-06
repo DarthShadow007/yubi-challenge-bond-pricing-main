@@ -12,6 +12,7 @@ A deterministic, high-throughput pricing engine for fixed-rate bonds: day-count 
 docker build -t bondengine .
 docker run --rm bondengine
 ```
+Or as a single command on Linux/macOS with make: `make docker-run`.
 
 **Linux / macOS with make:**
 ```
@@ -98,7 +99,6 @@ src/bondengine/
   sample_data.py  seeded SYNTHETIC data used by the demo, benchmark and tests
 tests/            unit, edge-case, property-based (Hypothesis), oracle, adversarial, determinism, API tests
 benchmarks/       generated results
-docs/HANDOFF.md   working notes: checklist, decisions, build log
 SUBMISSION.md     technical write-up
 ```
 
@@ -117,4 +117,4 @@ SUBMISSION.md     technical write-up
 - Benchmarks are synthetic, single-machine, single-process.
 
 ## AI assistance
-This project was built with some help from Claude (Anthropic) tests, benchmarks and optimisation under my direction. The audit log is in `SUBMISSION.md` (section 8) .
+This project was built with some help from Claude (Anthropic), which optimised the code and generated some of the scripts, ran tests and benchmarks under my direction. The audit log is in `SUBMISSION.md` (section 8).
