@@ -49,7 +49,7 @@ float64 trades ~1e-14 accuracy for speed. Schedule generation, not maths, is the
 Known limits: no long first stubs; no arbitrage check on the zero curve; ACT/360 and ACT/365F accrued uses a day-count-fraction ratio, differing from QuantLib by about 0.5–1% of a coupon; elasticity data is synthetic.
 
 ## 8. AI Assistance Audit Log
-Tool: Claude (Anthropic), the main assistant generating the implementation, tests and benchmarks under my direction. I chose the problem, approved the plan, required every step explained to me, ran all tests, benchmarks and the QuantLib comparison on my machine, and requested the dashboard redesign.
+Tool: Claude (Anthropic), the main assistant for tests, benchmarks and code optimisation under my direction. I chose the problem, created the Workplan and deadlines for work, ran all tests, benchmarks and the QuantLib comparison on my machine, and requested the dashboard redesign.
 
 Flawed AI output I caught or confirmed:
 1. AI-written tests compared values at 1e-30 while their own arithmetic used Python's default 28-digit Decimal context, so they failed falsely (four times). Fix: compare in a wider context.

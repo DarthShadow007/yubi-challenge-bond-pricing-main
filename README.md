@@ -117,4 +117,4 @@ SUBMISSION.md     technical write-up
 - Benchmarks are synthetic, single-machine, single-process.
 
 ## AI assistance
-This project was built with substantial help from Claude (Anthropic) for code, tests and benchmarks, under my direction. The audit log is in `SUBMISSION.md` (section 8) and the working notes are in `docs/HANDOFF.md`.
+This project was built with some help from Claude (Anthropic) tests, benchmarks and optimisation under my direction. The audit log is in `SUBMISSION.md` (section 8) .
