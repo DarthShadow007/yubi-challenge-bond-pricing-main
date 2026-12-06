@@ -35,7 +35,7 @@ make test                                   # Linux/macOS
 .venv\Scripts\python -m pytest              # Windows (after $env:PYTHONPATH="src")
 docker run --rm bondengine python -m pytest # inside the container
 ```
-The QuantLib comparison (`tests/test_quantlib_parity.py`) is optional and skipped when QuantLib is absent. To run it: `pip install -r requirements-parity.txt`.
+The QuantLib comparison (`tests/test_quantlib_parity.py`) needs the optional, test-only QuantLib package, so a plain run reports `1 skipped` by design. To run it locally: `pip install -r requirements-parity.txt`. The GitHub Actions workflow (`.github/workflows/ci.yml`) runs the full suite with QuantLib installed on every push and fails if anything is skipped.
 
 ## Dashboard and API
 ```

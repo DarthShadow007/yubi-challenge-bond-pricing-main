@@ -1,5 +1,6 @@
-# Proves the Yubi "one command, clean build, under 3 minutes" mandate on every push,
-# on a clean Linux machine, without needing Docker installed locally.
+# Verifies the Yubi mandates on every push, on clean Linux machines (no local Docker needed):
+#   job "docker":           from-scratch image build, one-command run under 3 minutes, full test suite in the container
+#   job "quantlib-parity":  full test suite WITH the optional QuantLib comparison installed (must report 0 skipped)
 name: CI
 on:
   push:
@@ -25,3 +26,23 @@ jobs:
 
       - name: Test suite inside the container
         run: docker run --rm bondengine python -m pytest
+
+  quantlib-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies plus QuantLib (test-only)
+        run: pip install --no-cache-dir -r requirements-parity.txt
+
+      - name: Full suite with QuantLib installed (nothing may be skipped)
+        shell: bash
+        run: |
+          PYTHONPATH=src python -m pytest -rs > pytest.log 2>&1 || { cat pytest.log; exit 1; }
+          cat pytest.log
+          if grep -Eq "[0-9]+ skipped" pytest.log; then echo "Unexpected skipped tests"; exit 1; fi
